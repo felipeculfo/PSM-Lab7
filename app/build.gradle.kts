@@ -14,7 +14,9 @@ val localProps = Properties().apply {
 android {
     namespace = "com.example.weatheractivity"
     compileSdk {
-        version = release(37)
+        version = release(37) {
+            minorApiLevel = 1
+        }
     }
 
     defaultConfig {
