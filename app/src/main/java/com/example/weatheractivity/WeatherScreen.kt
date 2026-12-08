@@ -28,13 +28,14 @@ fun WeatherScreen(
     city: String,
     onSuccess: (String) -> Unit,
     onFailure: (WeatherError) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    fetch: suspend (String) -> WeatherData = ::fetchWeather
 ) {
     var state: WeatherUiState by remember { mutableStateOf(WeatherUiState.Loading) }
 
     LaunchedEffect(city) {
         try {
-            state = WeatherUiState.Ready(fetchWeather(city))
+            state = WeatherUiState.Ready(fetch(city))
             onSuccess(city)
         } catch (e: WeatherException) {
             state = WeatherUiState.Failed(e.error)

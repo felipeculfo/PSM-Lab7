@@ -38,6 +38,14 @@ sealed interface WeatherUiState {
     data class Failed(val error: WeatherError) : WeatherUiState
 }
 
+/** null = kod poprawny (2xx). */
+fun errorForHttpCode(code: Int): WeatherError? = when {
+    code == 404 -> WeatherError.CITY_NOT_FOUND
+    code == 401 -> WeatherError.API_KEY
+    code !in 200..299 -> WeatherError.UNEXPECTED
+    else -> null
+}
+
 fun buildWeatherUrl(city: String): String {
     val q = URLEncoder.encode(city.trim(), "UTF-8")
     val lang = if (Locale.getDefault().language == "pl") "pl" else "en"
@@ -54,11 +62,7 @@ suspend fun fetchWeather(city: String): WeatherData = withContext(Dispatchers.IO
 
         val code = conn.responseCode
         Log.d("Weather", "HTTP $code")
-        when {
-            code == 404 -> throw WeatherException(WeatherError.CITY_NOT_FOUND)
-            code == 401 -> throw WeatherException(WeatherError.API_KEY)
-            code !in 200..299 -> throw WeatherException(WeatherError.UNEXPECTED)
-        }
+        errorForHttpCode(code)?.let { throw WeatherException(it) }
 
         val body = conn.inputStream.bufferedReader().use { it.readText() }
         Log.d("Weather", body)
