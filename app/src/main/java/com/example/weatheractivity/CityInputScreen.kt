@@ -17,6 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalContext
 
 @Composable
 fun CityInputScreen(
@@ -25,7 +26,8 @@ fun CityInputScreen(
     onCheck: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var city by rememberSaveable { mutableStateOf("") }
+    val context = LocalContext.current
+    var city by rememberSaveable { mutableStateOf(CityStorage.load(context)) }
 
     Column(
         modifier = modifier.fillMaxSize().padding(16.dp),

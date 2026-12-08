@@ -18,6 +18,7 @@ import androidx.navigation3.ui.NavDisplay
 import kotlinx.serialization.Serializable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 
 @Serializable
 data object CityInputKey : NavKey
@@ -40,6 +41,7 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun AppNavigation(modifier: Modifier = Modifier) {
+    val context = LocalContext.current
     val backStack = rememberNavBackStack(CityInputKey)
     var cityError: WeatherError? by rememberSaveable { mutableStateOf(null) }
 
@@ -63,6 +65,7 @@ fun AppNavigation(modifier: Modifier = Modifier) {
             entry<WeatherKey> { key ->
                 WeatherScreen(
                     city = key.city,
+                    onSuccess = { city -> CityStorage.save(context, city) },
                     onFailure = { error ->
                         cityError = error
                         if (backStack.lastOrNull() is WeatherKey) {

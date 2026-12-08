@@ -26,6 +26,7 @@ import java.util.Locale
 @Composable
 fun WeatherScreen(
     city: String,
+    onSuccess: (String) -> Unit,
     onFailure: (WeatherError) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -34,6 +35,7 @@ fun WeatherScreen(
     LaunchedEffect(city) {
         try {
             state = WeatherUiState.Ready(fetchWeather(city))
+            onSuccess(city)
         } catch (e: WeatherException) {
             state = WeatherUiState.Failed(e.error)
             onFailure(e.error)
