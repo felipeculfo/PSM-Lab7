@@ -1,4 +1,4 @@
-package com.example.pogoda
+package com.example.weatheractivity
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column

@@ -1,4 +1,4 @@
-package com.example.pogoda
+package com.example.weatheractivity
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
