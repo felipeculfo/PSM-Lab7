@@ -1,3 +1,18 @@
 <resources>
     <string name="app_name">WeatherActivity</string>
+    <string name="title_weather">Current weather</string>
+    <string name="label_city">City</string>
+    <string name="action_check_weather">Check weather</string>
+
+    <string name="label_feels_like">Feels like</string>
+    <string name="label_humidity">Humidity</string>
+    <string name="label_pressure">Pressure</string>
+    <string name="label_wind">Wind</string>
+
+    <string name="loading_weather">Fetching weather for: %1$s…</string>
+
+    <string name="error_city_not_found">City not found. Please check the spelling.</string>
+    <string name="error_no_network">No network connection. Check your internet and try again.</string>
+    <string name="error_api_key">The API key was rejected. Check OPENWEATHER_API_KEY in local.properties.</string>
+    <string name="error_unexpected">Could not fetch the weather. Please try again later.</string>
 </resources>

@@ -8,12 +8,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
 import kotlinx.serialization.Serializable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 
 @Serializable
 data object CityInputKey : NavKey
@@ -37,6 +41,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun AppNavigation(modifier: Modifier = Modifier) {
     val backStack = rememberNavBackStack(CityInputKey)
+    var cityError: WeatherError? by rememberSaveable { mutableStateOf(null) }
 
     NavDisplay(
         backStack = backStack,
@@ -44,12 +49,28 @@ fun AppNavigation(modifier: Modifier = Modifier) {
         entryProvider = entryProvider {
             entry<CityInputKey> {
                 CityInputScreen(
-                    onCheck = { city -> backStack.add(WeatherKey(city)) },
+                    error = cityError,
+                    onClearError = { cityError = null },
+                    onCheck = { city ->
+                        // ochrona przed dwoma szybkimi kliknięciami: jeden ekran
+                        if (backStack.lastOrNull() is CityInputKey) {
+                            backStack.add(WeatherKey(city))
+                        }
+                    },
                     modifier = modifier
                 )
             }
             entry<WeatherKey> { key ->
-                WeatherScreen(city = key.city, modifier = modifier)
+                WeatherScreen(
+                    city = key.city,
+                    onFailure = { error ->
+                        cityError = error
+                        if (backStack.lastOrNull() is WeatherKey) {
+                            backStack.removeLastOrNull()
+                        }
+                    },
+                    modifier = modifier
+                )
             }
         }
     )

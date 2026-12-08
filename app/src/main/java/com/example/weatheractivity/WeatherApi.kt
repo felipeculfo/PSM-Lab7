@@ -1,9 +1,12 @@
 package com.example.weatheractivity
 
 import android.util.Log
+import androidx.annotation.StringRes
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.json.JSONException
 import org.json.JSONObject
+import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
@@ -19,30 +22,55 @@ data class WeatherData(
     val windSpeed: Double
 )
 
+/** Co mogło pójść nie tak. Jeden przypadek = jeden komunikat. */
+enum class WeatherError(@StringRes val messageRes: Int) {
+    CITY_NOT_FOUND(R.string.error_city_not_found),   // HTTP 404
+    NO_NETWORK(R.string.error_no_network),           // IOException (brak sieci, timeout)
+    API_KEY(R.string.error_api_key),                 // HTTP 401
+    UNEXPECTED(R.string.error_unexpected)            // inny kod albo zły kształt JSON-a
+}
+
+class WeatherException(val error: WeatherError) : Exception(error.name)
+
 sealed interface WeatherUiState {
     data object Loading : WeatherUiState
     data class Ready(val data: WeatherData) : WeatherUiState
-    data class Failed(val message: String) : WeatherUiState
+    data class Failed(val error: WeatherError) : WeatherUiState
 }
 
 fun buildWeatherUrl(city: String): String {
-    val q = URLEncoder.encode(city.trim(), "UTF-8") + ",pl"
-    val lang = Locale.getDefault().language
+    val q = URLEncoder.encode(city.trim(), "UTF-8")
+    val lang = if (Locale.getDefault().language == "pl") "pl" else "en"
     return "https://api.openweathermap.org/data/2.5/weather" +
             "?q=$q&appid=${BuildConfig.OPENWEATHER_API_KEY}&units=metric&lang=$lang"
 }
 
-suspend fun fetchWeatherJson(city: String): String = withContext(Dispatchers.IO) {
+suspend fun fetchWeather(city: String): WeatherData = withContext(Dispatchers.IO) {
     val conn = URL(buildWeatherUrl(city)).openConnection() as HttpURLConnection
     try {
         conn.requestMethod = "GET"
         conn.connectTimeout = 10_000
         conn.readTimeout = 10_000
+
         val code = conn.responseCode
-        val stream = if (code in 200..299) conn.inputStream else conn.errorStream
-        val body = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
-        Log.d("Weather", "HTTP $code: $body")
-        body
+        Log.d("Weather", "HTTP $code")
+        when {
+            code == 404 -> throw WeatherException(WeatherError.CITY_NOT_FOUND)
+            code == 401 -> throw WeatherException(WeatherError.API_KEY)
+            code !in 200..299 -> throw WeatherException(WeatherError.UNEXPECTED)
+        }
+
+        val body = conn.inputStream.bufferedReader().use { it.readText() }
+        Log.d("Weather", body)
+        parseWeather(body)
+    } catch (e: WeatherException) {
+        throw e
+    } catch (e: IOException) {
+        Log.d("Weather", "IOException: ${e.javaClass.simpleName}")
+        throw WeatherException(WeatherError.NO_NETWORK)
+    } catch (e: JSONException) {
+        Log.d("Weather", "JSONException: ${e.message}")
+        throw WeatherException(WeatherError.UNEXPECTED)
     } finally {
         conn.disconnect()
     }

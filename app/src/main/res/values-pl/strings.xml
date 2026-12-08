@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<resources>
+    <string name="app_name">Pogoda</string>
+    <string name="title_weather">Aktualna pogoda</string>
+    <string name="label_city">Miasto</string>
+    <string name="action_check_weather">Sprawdź pogodę</string>
+
+    <string name="label_feels_like">Odczuwalna</string>
+    <string name="label_humidity">Wilgotność</string>
+    <string name="label_pressure">Ciśnienie</string>
+    <string name="label_wind">Wiatr</string>
+
+    <string name="loading_weather">Pobieram pogodę dla: %1$s…</string>
+
+    <string name="error_city_not_found">Nie znaleziono takiego miasta. Proszę sprawdzić pisownię.</string>
+    <string name="error_no_network">Brak połączenia z siecią. Sprawdź internet i spróbuj ponownie.</string>
+    <string name="error_api_key">Klucz API został odrzucony. Sprawdź OPENWEATHER_API_KEY w local.properties.</string>
+    <string name="error_unexpected">Nie udało się pobrać pogody. Spróbuj ponownie później.</string>
+</resources>
