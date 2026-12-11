@@ -1,5 +1,6 @@
 package com.example.weatheractivity
 
+import android.util.Log
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,34 +14,31 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.util.Locale
 
 @Composable
 fun WeatherScreen(
     city: String,
-    onSuccess: (String) -> Unit,
     onFailure: (WeatherError) -> Unit,
-    modifier: Modifier = Modifier,
-    fetch: suspend (String) -> WeatherData = ::fetchWeather
+    viewModel: WeatherViewModel,
+    modifier: Modifier = Modifier
 ) {
-    var state: WeatherUiState by remember { mutableStateOf(WeatherUiState.Loading) }
+    val state by viewModel.state.collectAsStateWithLifecycle()
 
-    LaunchedEffect(city) {
-        try {
-            state = WeatherUiState.Ready(fetch(city))
-            onSuccess(city)
-        } catch (e: WeatherException) {
-            state = WeatherUiState.Failed(e.error)
-            onFailure(e.error)
-        }
+    SideEffect {
+        Log.d("WeatherDemo", "WeatherScreen composed, state=${state::class.simpleName}")
+    }
+
+    LaunchedEffect(state) {
+        val s = state
+        if (s is WeatherUiState.Failed) onFailure(s.error)
     }
 
     when (val s = state) {
@@ -53,7 +51,7 @@ fun WeatherScreen(
             Text(stringResource(R.string.loading_weather, city))
         }
 
-        is WeatherUiState.Failed -> Box(modifier.fillMaxSize()) // ekran zaraz znika, wracamy na pierwszy
+        is WeatherUiState.Failed -> Box(modifier.fillMaxSize())
 
         is WeatherUiState.Ready -> {
             val d = s.data
@@ -67,7 +65,10 @@ fun WeatherScreen(
                     String.format(Locale.getDefault(), "%.1f°C", d.temp),
                     style = MaterialTheme.typography.displayMedium
                 )
-                WeatherRow(stringResource(R.string.label_feels_like), String.format(Locale.getDefault(), "%.1f°C", d.feelsLike))
+                WeatherRow(
+                    stringResource(R.string.label_feels_like),
+                    String.format(Locale.getDefault(), "%.1f°C", d.feelsLike)
+                )
                 WeatherRow(stringResource(R.string.label_humidity), "${d.humidity}%")
                 WeatherRow(stringResource(R.string.label_pressure), "${d.pressure} hPa")
                 WeatherRow(stringResource(R.string.label_wind), "${d.windSpeed} m/s")
