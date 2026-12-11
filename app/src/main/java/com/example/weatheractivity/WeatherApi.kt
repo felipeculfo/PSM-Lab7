@@ -16,6 +16,7 @@ import retrofit2.http.Query
 import java.io.IOException
 import java.util.Locale
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 
 // ---------- model domenowy (bez zmian, używa go interfejs użytkownika) ----------
 
@@ -118,7 +119,11 @@ object WeatherClient {
     }
 }
 
+private val requestCounter = AtomicInteger(0)
 suspend fun fetchWeather(city: String): WeatherData {
+    val n = requestCounter.incrementAndGet()
+    Log.d("WeatherDemo", "HTTP REQUEST #$n city=$city")
+
     val lang = if (Locale.getDefault().language == "pl") "pl" else "en"
     try {
         val response = WeatherClient.service.getWeather(
