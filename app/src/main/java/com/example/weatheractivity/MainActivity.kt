@@ -29,6 +29,7 @@ data class WeatherKey(val city: String) : NavKey
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Log.d("WeatherDemo", "Activity onCreate instance=${System.identityHashCode(this)} recreated=${savedInstanceState != null}")
         setContent {
             MaterialTheme {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
@@ -36,6 +37,10 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+    override fun onDestroy() {
+        Log.d("WeatherDemo", "Activity onDestroy instance=${System.identityHashCode(this)} changingConfigurations=$isChangingConfigurations")
+        super.onDestroy()
     }
 }
 
