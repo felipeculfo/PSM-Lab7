@@ -19,6 +19,7 @@ import kotlinx.serialization.Serializable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import android.util.Log
 
 @Serializable
 data object CityInputKey : NavKey
@@ -29,6 +30,7 @@ data class WeatherKey(val city: String) : NavKey
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Log.d("WeatherDemo", "Activity onCreate instance=${System.identityHashCode(this)} recreated=${savedInstanceState != null}")
         setContent {
             MaterialTheme {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
@@ -36,6 +38,10 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+    override fun onDestroy() {
+        Log.d("WeatherDemo", "Activity onDestroy instance=${System.identityHashCode(this)} changingConfigurations=$isChangingConfigurations")
+        super.onDestroy()
     }
 }
 
