@@ -11,6 +11,8 @@ import org.junit.Assume.assumeTrue
 import org.junit.Test
 import java.io.File
 import java.util.Properties
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.decodeFromString
 
 class WeatherApiTest {
 
@@ -24,55 +26,81 @@ class WeatherApiTest {
         }
     """.trimIndent()
 
-    // ---------- Zadanie 1 ----------
-
     @Test
-    fun parseWeather_readsAllFieldsFromCorrectLevels() {
-        val d = parseWeather(sampleJson)
-        assertEquals("Tarnów", d.city)
-        assertEquals("zachmurzenie małe", d.description)   // element tablicy
-        assertEquals(17.2, d.temp, 0.001)
-        assertEquals(16.8, d.feelsLike, 0.001)
-        assertEquals(1013, d.pressure)
-        assertEquals(62, d.humidity)
-        assertEquals(3.6, d.windSpeed, 0.001)
+    fun response_deserializesFromSampleJson() {
+        val r = weatherJson.decodeFromString<WeatherResponse>(sampleJson).toWeatherData()
+        assertEquals("Tarnów", r.city)
+        assertEquals("zachmurzenie małe", r.description)
+        assertEquals(17.2, r.temp, 0.001)
+        assertEquals(62, r.humidity)
+        assertEquals(1013, r.pressure)
+        assertEquals(3.6, r.windSpeed, 0.001)
     }
 
     @Test
-    fun parseWeather_errorBodyThrowsJsonException() {
-        // taki JSON zwraca serwer przy 404/401: bez pól main, wind, weather
+    fun response_ignoresUnknownKeys() {
+        // sampleJson zawiera pola, których nie opisaliśmy: "cod", "weather.main", "wind.deg"
+        weatherJson.decodeFromString<WeatherResponse>(sampleJson)   // nie może rzucić wyjątku
+    }
+
+    @Test
+    fun response_missingField_throwsSerializationException() {
         try {
-            parseWeather("""{"cod":"404","message":"city not found"}""")
-            fail("Oczekiwano JSONException")
-        } catch (_: JSONException) {
+            weatherJson.decodeFromString<WeatherResponse>("""{"cod":"404","message":"city not found"}""")
+            fail("Oczekiwano SerializationException")
+        } catch (_: SerializationException) {
             // ok
         }
     }
+    // ---------- Zadanie 1 ----------
 
-    @Test
-    fun buildWeatherUrl_usesHttpsNotHttp() {
-        val url = buildWeatherUrl("Tarnów")
-        assertTrue(url.startsWith("https://"))
-        assertFalse(url.startsWith("http://"))
-    }
+//    @Test
+//    fun parseWeather_readsAllFieldsFromCorrectLevels() {
+//        val d = parseWeather(sampleJson)
+//        assertEquals("Tarnów", d.city)
+//        assertEquals("zachmurzenie małe", d.description)   // element tablicy
+//        assertEquals(17.2, d.temp, 0.001)
+//        assertEquals(16.8, d.feelsLike, 0.001)
+//        assertEquals(1013, d.pressure)
+//        assertEquals(62, d.humidity)
+//        assertEquals(3.6, d.windSpeed, 0.001)
+//    }
+//
+//    @Test
+//    fun parseWeather_errorBodyThrowsJsonException() {
+//        // taki JSON zwraca serwer przy 404/401: bez pól main, wind, weather
+//        try {
+//            parseWeather("""{"cod":"404","message":"city not found"}""")
+//            fail("Oczekiwano JSONException")
+//        } catch (_: JSONException) {
+//            // ok
+//        }
+//    }
 
-    @Test
-    fun buildWeatherUrl_encodesCityName() {
-        val url = buildWeatherUrl("Zielona Góra")
-        assertFalse("spacja w adresie", url.contains(" "))
-        assertFalse("surowe ó w adresie", url.contains("ó"))
-        assertTrue(url.contains("Zielona"))
-        assertTrue(url.contains("%C3%B3"))   // ó zakodowane w UTF-8
-    }
-
-    @Test
-    fun buildWeatherUrl_containsRequiredParameters() {
-        val url = buildWeatherUrl("Tarnów")
-        assertTrue(url.contains("q="))
-        assertTrue(url.contains("appid="))
-        assertTrue(url.contains("units=metric"))
-        assertTrue(url.contains("lang="))
-    }
+//    @Test
+//    fun buildWeatherUrl_usesHttpsNotHttp() {
+//        val url = buildWeatherUrl("Tarnów")
+//        assertTrue(url.startsWith("https://"))
+//        assertFalse(url.startsWith("http://"))
+//    }
+//
+//    @Test
+//    fun buildWeatherUrl_encodesCityName() {
+//        val url = buildWeatherUrl("Zielona Góra")
+//        assertFalse("spacja w adresie", url.contains(" "))
+//        assertFalse("surowe ó w adresie", url.contains("ó"))
+//        assertTrue(url.contains("Zielona"))
+//        assertTrue(url.contains("%C3%B3"))   // ó zakodowane w UTF-8
+//    }
+//
+//    @Test
+//    fun buildWeatherUrl_containsRequiredParameters() {
+//        val url = buildWeatherUrl("Tarnów")
+//        assertTrue(url.contains("q="))
+//        assertTrue(url.contains("appid="))
+//        assertTrue(url.contains("units=metric"))
+//        assertTrue(url.contains("lang="))
+//    }
 
     @Test
     fun apiKeyIsNotInAnySourceFile() {

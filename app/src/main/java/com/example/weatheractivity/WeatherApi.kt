@@ -2,15 +2,22 @@ package com.example.weatheractivity
 
 import android.util.Log
 import androidx.annotation.StringRes
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import org.json.JSONException
-import org.json.JSONObject
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import retrofit2.HttpException
+import retrofit2.Retrofit
+import retrofit2.converter.kotlinx.serialization.asConverterFactory
+import retrofit2.http.GET
+import retrofit2.http.Query
 import java.io.IOException
-import java.net.HttpURLConnection
-import java.net.URL
-import java.net.URLEncoder
 import java.util.Locale
+import java.util.concurrent.TimeUnit
+
+// ---------- model domenowy (bez zmian, używa go interfejs użytkownika) ----------
 
 data class WeatherData(
     val city: String,
@@ -22,12 +29,11 @@ data class WeatherData(
     val windSpeed: Double
 )
 
-/** Co mogło pójść nie tak. Jeden przypadek = jeden komunikat. */
 enum class WeatherError(@StringRes val messageRes: Int) {
     CITY_NOT_FOUND(R.string.error_city_not_found),   // HTTP 404
-    NO_NETWORK(R.string.error_no_network),           // IOException (brak sieci, timeout)
+    NO_NETWORK(R.string.error_no_network),           // IOException
     API_KEY(R.string.error_api_key),                 // HTTP 401
-    UNEXPECTED(R.string.error_unexpected)            // inny kod albo zły kształt JSON-a
+    UNEXPECTED(R.string.error_unexpected)            // inny kod albo zły kształt odpowiedzi
 }
 
 class WeatherException(val error: WeatherError) : Exception(error.name)
@@ -46,52 +52,90 @@ fun errorForHttpCode(code: Int): WeatherError? = when {
     else -> null
 }
 
-fun buildWeatherUrl(city: String): String {
-    val q = URLEncoder.encode(city.trim(), "UTF-8")
-    val lang = if (Locale.getDefault().language == "pl") "pl" else "en"
-    return "https://api.openweathermap.org/data/2.5/weather" +
-            "?q=$q&appid=${BuildConfig.OPENWEATHER_API_KEY}&units=metric&lang=$lang"
+// ---------- odpowiedź serwera: tylko potrzebne pola ----------
+
+@Serializable
+data class WeatherResponse(
+    val weather: List<WeatherDescription>,
+    val main: MainInfo,
+    val wind: WindInfo,
+    val name: String
+)
+
+@Serializable
+data class WeatherDescription(val description: String)
+
+@Serializable
+data class MainInfo(
+    val temp: Double,
+    @SerialName("feels_like") val feelsLike: Double,
+    val pressure: Int,
+    val humidity: Int
+)
+
+@Serializable
+data class WindInfo(val speed: Double)
+
+fun WeatherResponse.toWeatherData() = WeatherData(
+    city = name,
+    description = weather.firstOrNull()?.description.orEmpty(),
+    temp = main.temp,
+    feelsLike = main.feelsLike,
+    humidity = main.humidity,
+    pressure = main.pressure,
+    windSpeed = wind.speed
+)
+
+// ---------- Retrofit ----------
+
+interface WeatherService {
+    @GET("data/2.5/weather")
+    suspend fun getWeather(
+        @Query("q") city: String,
+        @Query("appid") apiKey: String,
+        @Query("units") units: String,
+        @Query("lang") lang: String
+    ): WeatherResponse
 }
 
-suspend fun fetchWeather(city: String): WeatherData = withContext(Dispatchers.IO) {
-    val conn = URL(buildWeatherUrl(city)).openConnection() as HttpURLConnection
-    try {
-        conn.requestMethod = "GET"
-        conn.connectTimeout = 10_000
-        conn.readTimeout = 10_000
+val weatherJson = Json { ignoreUnknownKeys = true }
 
-        val code = conn.responseCode
-        Log.d("Weather", "HTTP $code")
-        errorForHttpCode(code)?.let { throw WeatherException(it) }
+object WeatherClient {
+    val service: WeatherService by lazy {
+        val client = OkHttpClient.Builder()
+            .connectTimeout(10, TimeUnit.SECONDS)
+            .readTimeout(10, TimeUnit.SECONDS)
+            .build()
 
-        val body = conn.inputStream.bufferedReader().use { it.readText() }
-        Log.d("Weather", body)
-        parseWeather(body)
-    } catch (e: WeatherException) {
-        throw e
-    } catch (e: IOException) {
-        Log.d("Weather", "IOException: ${e.javaClass.simpleName}")
-        throw WeatherException(WeatherError.NO_NETWORK)
-    } catch (e: JSONException) {
-        Log.d("Weather", "JSONException: ${e.message}")
-        throw WeatherException(WeatherError.UNEXPECTED)
-    } finally {
-        conn.disconnect()
+        Retrofit.Builder()
+            .baseUrl("https://api.openweathermap.org/")   // https i ukośnik na końcu
+            .client(client)
+            .addConverterFactory(
+                weatherJson.asConverterFactory("application/json; charset=UTF-8".toMediaType())
+            )
+            .build()
+            .create(WeatherService::class.java)
     }
 }
 
-fun parseWeather(json: String): WeatherData {
-    val root = JSONObject(json)
-    val main = root.getJSONObject("main")
-    val wind = root.getJSONObject("wind")
-    val weather = root.getJSONArray("weather").getJSONObject(0)
-    return WeatherData(
-        city = root.getString("name"),
-        description = weather.getString("description"),
-        temp = main.getDouble("temp"),
-        feelsLike = main.getDouble("feels_like"),
-        humidity = main.getInt("humidity"),
-        pressure = main.getInt("pressure"),
-        windSpeed = wind.getDouble("speed")
-    )
+suspend fun fetchWeather(city: String): WeatherData {
+    val lang = if (Locale.getDefault().language == "pl") "pl" else "en"
+    try {
+        val response = WeatherClient.service.getWeather(
+            city = city.trim(),
+            apiKey = BuildConfig.OPENWEATHER_API_KEY,
+            units = "metric",
+            lang = lang
+        )
+        return response.toWeatherData()
+    } catch (e: HttpException) {
+        Log.d("Weather", "HTTP ${e.code()}")
+        throw WeatherException(errorForHttpCode(e.code()) ?: WeatherError.UNEXPECTED)
+    } catch (e: IOException) {
+        Log.d("Weather", "IOException: ${e.javaClass.simpleName}")
+        throw WeatherException(WeatherError.NO_NETWORK)
+    } catch (e: SerializationException) {
+        Log.d("Weather", "SerializationException: ${e.message}")
+        throw WeatherException(WeatherError.UNEXPECTED)
+    }
 }
