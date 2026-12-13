@@ -8,10 +8,15 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -20,9 +25,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.util.Locale
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun WeatherScreen(
     city: String,
@@ -36,6 +43,13 @@ fun WeatherScreen(
         Log.d("WeatherDemo", "WeatherScreen composed, state=${state::class.simpleName}")
     }
 
+    // odliczanie biegnie tylko, gdy ekran jest widoczny (STARTED); w tle stoi
+    LifecycleStartEffect(viewModel) {
+        viewModel.resumeAutoRefresh()
+        onStopOrDispose { viewModel.pauseAutoRefresh() }
+    }
+
+    // powrót na pierwszy ekran tylko po nieudanym PIERWSZYM pobraniu
     LaunchedEffect(state) {
         val s = state
         if (s is WeatherUiState.Failed) onFailure(s.error)
@@ -55,23 +69,52 @@ fun WeatherScreen(
 
         is WeatherUiState.Ready -> {
             val d = s.data
-            Column(
-                modifier = modifier.fillMaxSize().padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+            PullToRefreshBox(
+                isRefreshing = s.isRefreshing,
+                onRefresh = { viewModel.refresh("pull") },
+                modifier = modifier.fillMaxSize()
             ) {
-                Text(d.city, style = MaterialTheme.typography.headlineMedium)
-                Text(d.description, style = MaterialTheme.typography.bodyMedium)
-                Text(
-                    String.format(Locale.getDefault(), "%.1f°C", d.temp),
-                    style = MaterialTheme.typography.displayMedium
-                )
-                WeatherRow(
-                    stringResource(R.string.label_feels_like),
-                    String.format(Locale.getDefault(), "%.1f°C", d.feelsLike)
-                )
-                WeatherRow(stringResource(R.string.label_humidity), "${d.humidity}%")
-                WeatherRow(stringResource(R.string.label_pressure), "${d.pressure} hPa")
-                WeatherRow(stringResource(R.string.label_wind), "${d.windSpeed} m/s")
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())   // gest wymaga przewijalnej treści
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    s.refreshError?.let { error ->
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = CardDefaults.cardColors(
+                                containerColor = MaterialTheme.colorScheme.errorContainer
+                            )
+                        ) {
+                            Column(Modifier.fillMaxWidth().padding(12.dp)) {
+                                Text(
+                                    stringResource(R.string.refresh_failed),
+                                    color = MaterialTheme.colorScheme.onErrorContainer
+                                )
+                                Text(
+                                    stringResource(error.messageRes),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onErrorContainer
+                                )
+                            }
+                        }
+                    }
+                    Text(d.city, style = MaterialTheme.typography.headlineMedium)
+                    Text(d.description, style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        String.format(Locale.getDefault(), "%.1f°C", d.temp),
+                        style = MaterialTheme.typography.displayMedium
+                    )
+                    WeatherRow(
+                        stringResource(R.string.label_feels_like),
+                        String.format(Locale.getDefault(), "%.1f°C", d.feelsLike)
+                    )
+                    WeatherRow(stringResource(R.string.label_humidity), "${d.humidity}%")
+                    WeatherRow(stringResource(R.string.label_pressure), "${d.pressure} hPa")
+                    WeatherRow(stringResource(R.string.label_wind), "${d.windSpeed} m/s")
+                }
             }
         }
     }

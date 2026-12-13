@@ -17,6 +17,7 @@ import java.io.IOException
 import java.util.Locale
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicLong
 
 // ---------- model domenowy (bez zmian, używa go interfejs użytkownika) ----------
 
@@ -41,7 +42,11 @@ class WeatherException(val error: WeatherError) : Exception(error.name)
 
 sealed interface WeatherUiState {
     data object Loading : WeatherUiState
-    data class Ready(val data: WeatherData) : WeatherUiState
+    data class Ready(
+        val data: WeatherData,
+        val isRefreshing: Boolean = false,
+        val refreshError: WeatherError? = null
+    ) : WeatherUiState
     data class Failed(val error: WeatherError) : WeatherUiState
 }
 
@@ -120,9 +125,13 @@ object WeatherClient {
 }
 
 private val requestCounter = AtomicInteger(0)
+private val lastRequestAtMs = AtomicLong(0L)
 suspend fun fetchWeather(city: String): WeatherData {
     val n = requestCounter.incrementAndGet()
-    Log.d("WeatherDemo", "HTTP REQUEST #$n city=$city")
+    val now = System.currentTimeMillis()
+    val prev = lastRequestAtMs.getAndSet(now)
+    val gap = if (prev == 0L) "first request" else "+${(now - prev) / 1000}s since previous"
+    Log.d("WeatherDemo", "HTTP REQUEST #$n city=$city ($gap)")
 
     val lang = if (Locale.getDefault().language == "pl") "pl" else "en"
     try {

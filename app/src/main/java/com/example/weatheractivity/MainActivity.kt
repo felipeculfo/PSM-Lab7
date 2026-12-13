@@ -51,6 +51,8 @@ class MainActivity : ComponentActivity() {
 }
 
 private const val DEMO_DELAY_MS = 4L
+// 5 minut. Do demonstracji w logach ustaw np. 20_000L, potem przywróć.
+private const val REFRESH_INTERVAL_MS = 5 * 60_000L
 @Composable
 fun AppNavigation(modifier: Modifier = Modifier) {
     val appContext = LocalContext.current.applicationContext
@@ -85,7 +87,8 @@ fun AppNavigation(modifier: Modifier = Modifier) {
                             WeatherViewModel(
                                 city = key.city,
                                 onSuccess = { CityStorage.save(appContext, it) },
-                                artificialDelayMs = DEMO_DELAY_MS
+                                artificialDelayMs = DEMO_DELAY_MS,
+                                autoRefreshIntervalMs = REFRESH_INTERVAL_MS
                             )
                         }
                     }

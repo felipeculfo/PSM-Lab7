@@ -10,6 +10,7 @@
     <string name="label_wind">Wind</string>
 
     <string name="loading_weather">Fetching weather for: %1$s…</string>
+    <string name="refresh_failed">Refresh failed. Showing the last data.</string>
 
     <string name="error_city_not_found">City not found. Please check the spelling.</string>
     <string name="error_no_network">No network connection. Check your internet and try again.</string>
