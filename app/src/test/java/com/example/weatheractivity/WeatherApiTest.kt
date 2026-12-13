@@ -52,6 +52,41 @@ class WeatherApiTest {
             // ok
         }
     }
+
+    @Test
+    fun iconUrl_buildsHttpsUrl() {
+        assertEquals("https://openweathermap.org/img/wn/04n@4x.png", iconUrl("04n"))
+    }
+
+    @Test
+    fun iconUrl_blankCode_isNull() {
+        assertNull(iconUrl(""))
+    }
+
+    @Test
+    fun response_readsIconCode() {
+        val json = """
+        {"weather":[{"description":"zachmurzenie duże","icon":"04n"}],
+         "main":{"temp":-0.2,"feels_like":-3.4,"pressure":1036,"humidity":94},
+         "wind":{"speed":2.68},"name":"Tarnów"}
+    """.trimIndent()
+        assertEquals("04n", weatherJson.decodeFromString<WeatherResponse>(json).toWeatherData().iconCode)
+    }
+
+    @Test
+    fun iconSizeDp_scalesWithScreenWidth_withinBounds() {
+        assertEquals(90, iconSizeDp(360))    // 25% z 360
+        assertEquals(64, iconSizeDp(200))    // dolna granica
+        assertEquals(128, iconSizeDp(800))   // górna granica
+    }
+
+    @Test
+    fun iconScaleFor_choosesVariantByPixels() {
+        assertEquals("2x", iconScaleFor(100))
+        assertEquals("2x", iconScaleFor(150))
+        assertEquals("4x", iconScaleFor(151))
+        assertEquals("4x", iconScaleFor(264))
+    }
     // ---------- Zadanie 1 ----------
 
 //    @Test
