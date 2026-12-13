@@ -12,6 +12,9 @@
     <string name="loading_weather">Fetching weather for: %1$s…</string>
     <string name="refresh_failed">Refresh failed. Showing the last data.</string>
 
+    <string name="offline_search">No internet connection. Connect to a network to check the weather.</string>
+    <string name="offline_data">No internet connection. Showing the last downloaded data.</string>
+
     <string name="error_city_not_found">City not found. Please check the spelling.</string>
     <string name="error_no_network">No network connection. Check your internet and try again.</string>
     <string name="error_api_key">The API key was rejected. Check OPENWEATHER_API_KEY in local.properties.</string>

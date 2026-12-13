@@ -20,6 +20,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import android.util.Log
+import androidx.compose.runtime.remember
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
@@ -59,6 +61,12 @@ fun AppNavigation(modifier: Modifier = Modifier) {
     val backStack = rememberNavBackStack(CityInputKey)
     var cityError: WeatherError? by rememberSaveable { mutableStateOf(null) }
 
+    // jedno oddzwonienie na całą widoczność aplikacji; w tle jest wyrejestrowane
+    val networkMonitor = remember { NetworkMonitor(appContext) }
+    val isOnline by networkMonitor.isOnline.collectAsStateWithLifecycle(
+        initialValue = networkMonitor.isOnlineNow()
+    )
+
     NavDisplay(
         backStack = backStack,
         onBack = { backStack.removeLastOrNull() },
@@ -72,12 +80,13 @@ fun AppNavigation(modifier: Modifier = Modifier) {
                     error = cityError,
                     onClearError = { cityError = null },
                     onCheck = { city ->
-                        // ochrona przed dwoma szybkimi kliknięciami: jeden ekran
-                        if (backStack.lastOrNull() is CityInputKey) {
+                        // jeden ekran przy dwóch szybkich kliknięciach, nic bez sieci
+                        if (isOnline && backStack.lastOrNull() is CityInputKey) {
                             backStack.add(WeatherKey(city))
                         }
                     },
-                    modifier = modifier
+                    modifier = modifier,
+                    isOnline = isOnline
                 )
             }
             entry<WeatherKey> { key ->
@@ -102,7 +111,8 @@ fun AppNavigation(modifier: Modifier = Modifier) {
                         }
                     },
                     viewModel = vm,
-                    modifier = modifier
+                    modifier = modifier,
+                    isOnline = isOnline
                 )
             }
         }

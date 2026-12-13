@@ -35,7 +35,8 @@ fun WeatherScreen(
     city: String,
     onFailure: (WeatherError) -> Unit,
     viewModel: WeatherViewModel,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isOnline: Boolean = true
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
@@ -48,6 +49,8 @@ fun WeatherScreen(
         viewModel.resumeAutoRefresh()
         onStopOrDispose { viewModel.pauseAutoRefresh() }
     }
+    // ViewModel musi wiedzieć o sieci, żeby blokować odświeżanie i wznawiać je po powrocie sieci
+    LaunchedEffect(isOnline) { viewModel.onConnectivityChanged(isOnline) }
 
     // powrót na pierwszy ekran tylko po nieudanym PIERWSZYM pobraniu
     LaunchedEffect(state) {
@@ -81,6 +84,9 @@ fun WeatherScreen(
                         .padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
+                    if (!isOnline) {
+                        OfflineBanner(stringResource(R.string.offline_data))
+                    }
                     s.refreshError?.let { error ->
                         Card(
                             modifier = Modifier.fillMaxWidth(),

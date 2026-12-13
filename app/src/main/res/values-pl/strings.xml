@@ -14,6 +14,9 @@
     <string name="loading_weather">Pobieram pogodę dla: %1$s…</string>
     <string name="refresh_failed">Nie udało się odświeżyć. Pokazuję ostatnie dane.</string>
 
+    <string name="offline_search">Brak połączenia z internetem. Połącz się z siecią, aby sprawdzić pogodę.</string>
+    <string name="offline_data">Brak połączenia z internetem. Pokazuję ostatnio pobrane dane.</string>
+
     <string name="error_city_not_found">Nie znaleziono takiego miasta. Proszę sprawdzić pisownię.</string>
     <string name="error_no_network">Brak połączenia z siecią. Sprawdź internet i spróbuj ponownie.</string>
     <string name="error_api_key">Klucz API został odrzucony. Sprawdź OPENWEATHER_API_KEY w local.properties.</string>
