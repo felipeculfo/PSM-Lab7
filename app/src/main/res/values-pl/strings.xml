@@ -12,6 +12,7 @@
     <string name="label_wind">Wiatr</string>
 
     <string name="loading_weather">Pobieram pogodę dla: %1$s…</string>
+    <string name="refresh_failed">Nie udało się odświeżyć. Pokazuję ostatnie dane.</string>
 
     <string name="error_city_not_found">Nie znaleziono takiego miasta. Proszę sprawdzić pisownię.</string>
     <string name="error_no_network">Brak połączenia z siecią. Sprawdź internet i spróbuj ponownie.</string>
