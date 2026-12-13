@@ -15,16 +15,17 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.platform.LocalContext
 
 @Composable
 fun CityInputScreen(
     error: WeatherError?,
     onClearError: () -> Unit,
     onCheck: (String) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isOnline: Boolean = true
 ) {
     val context = LocalContext.current
     var city by rememberSaveable { mutableStateOf(CityStorage.load(context)) }
@@ -34,6 +35,11 @@ fun CityInputScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text(stringResource(R.string.title_weather), style = MaterialTheme.typography.headlineSmall)
+
+        if (!isOnline) {
+            OfflineBanner(stringResource(R.string.offline_search))
+        }
+
         OutlinedTextField(
             value = city,
             onValueChange = {
@@ -53,7 +59,7 @@ fun CityInputScreen(
                 onClearError()
                 onCheck(city.trim())
             },
-            enabled = city.isNotBlank(),
+            enabled = city.isNotBlank() && isOnline,
             modifier = Modifier.fillMaxWidth()
         ) {
             Text(stringResource(R.string.action_check_weather))

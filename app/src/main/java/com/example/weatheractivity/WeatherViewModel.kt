@@ -24,10 +24,14 @@ class WeatherViewModel(
     val state: StateFlow<WeatherUiState> = _state.asStateFlow()
 
     // --- odliczanie do automatycznego odświeżenia ---
-    private var uiVisible = false            // czy ekran jest teraz widoczny (STARTED)
-    private var tickerJob: Job? = null       // aktywne odliczanie, null = stoi
+    private var uiVisible = false
+    private var tickerJob: Job? = null
     private var tickerStartedAtMs = 0L
     private var remainingMs = autoRefreshIntervalMs
+
+    // --- stan sieci (podawany z ekranu) ---
+    private var online = true
+    private var refreshMissed = false        // odliczanie wypadło, gdy nie było sieci
 
     init {
         Log.d(TAG, "ViewModel CREATED id=${System.identityHashCode(this)} city=$city")
@@ -48,26 +52,29 @@ class WeatherViewModel(
         }
     }
 
-    /** source: "pull" (gest) albo "auto" (odliczanie) - tylko do logów. */
+    /** source: "pull", "auto" albo "network" - tylko do logów. */
     fun refresh(source: String) {
         val current = _state.value as? WeatherUiState.Ready ?: return
+        if (!online) {
+            Log.d(TAG, "REFRESH blocked (offline) source=$source")
+            return
+        }
         if (current.isRefreshing) {
             Log.d(TAG, "REFRESH ignored (already in progress) source=$source")
             return
         }
         cancelTicker()
-        remainingMs = autoRefreshIntervalMs          // ręczne odświeżenie zeruje odliczanie
+        remainingMs = autoRefreshIntervalMs
         _state.value = current.copy(isRefreshing = true, refreshError = null)
         Log.d(TAG, "REFRESH start source=$source")
 
         viewModelScope.launch {
             try {
                 val data = fetch(city)
-                _state.value = WeatherUiState.Ready(data)   // isRefreshing = false, bez błędu
+                _state.value = WeatherUiState.Ready(data)
                 onSuccess(city)
                 Log.d(TAG, "REFRESH ok source=$source")
             } catch (e: WeatherException) {
-                // dane zostają, znika tylko wskaźnik, dochodzi komunikat
                 val latest = _state.value as? WeatherUiState.Ready
                 if (latest != null) {
                     _state.value = latest.copy(isRefreshing = false, refreshError = e.error)
@@ -78,7 +85,7 @@ class WeatherViewModel(
         }
     }
 
-    // --- sterowane z ekranu przez cykl życia ---
+    // --- sterowane z ekranu: cykl życia ---
 
     fun resumeAutoRefresh() {
         uiVisible = true
@@ -94,13 +101,36 @@ class WeatherViewModel(
         Log.d(TAG, "AUTO-REFRESH paused, remaining=${remainingMs}ms")
     }
 
+    // --- sterowane z ekranu: sieć ---
+
+    fun onConnectivityChanged(isOnline: Boolean) {
+        if (online == isOnline) return
+        online = isOnline
+        Log.d(TAG, "CONNECTIVITY online=$isOnline")
+        if (!isOnline) return                // odliczanie biegnie dalej, ale wypadnięcie zostanie pominięte
+
+        val current = _state.value as? WeatherUiState.Ready
+        if (current != null && (refreshMissed || current.refreshError != null)) {
+            refreshMissed = false
+            refresh("network")               // sieć wróciła: odśwież sam, bez gestu
+        } else {
+            startTicker()
+        }
+    }
+
     private fun startTicker() {
         if (!uiVisible || tickerJob != null || _state.value !is WeatherUiState.Ready) return
         tickerStartedAtMs = nowMs()
         Log.d(TAG, "AUTO-REFRESH counting, next in ${remainingMs}ms")
         tickerJob = viewModelScope.launch {
             delay(remainingMs)
-            tickerJob = null              // to odliczenie się skończyło
+            tickerJob = null
+            if (!online) {
+                refreshMissed = true
+                remainingMs = autoRefreshIntervalMs
+                Log.d(TAG, "AUTO-REFRESH skipped (offline), will refresh after reconnect")
+                return@launch
+            }
             refresh("auto")
         }
     }
