@@ -102,11 +102,19 @@ fun WeatherScreen(
                         }
                     }
                     Text(d.city, style = MaterialTheme.typography.headlineMedium)
-                    Text(d.description, style = MaterialTheme.typography.bodyMedium)
-                    Text(
-                        String.format(Locale.getDefault(), "%.1f°C", d.temp),
-                        style = MaterialTheme.typography.displayMedium
-                    )
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        WeatherIcon(iconCode = d.iconCode, description = d.description)
+                        Column {
+                            Text(
+                                String.format(Locale.getDefault(), "%.1f°C", d.temp),
+                                style = MaterialTheme.typography.displayMedium
+                            )
+                            Text(d.description, style = MaterialTheme.typography.bodyMedium)
+                        }
+                    }
                     WeatherRow(
                         stringResource(R.string.label_feels_like),
                         String.format(Locale.getDefault(), "%.1f°C", d.feelsLike)

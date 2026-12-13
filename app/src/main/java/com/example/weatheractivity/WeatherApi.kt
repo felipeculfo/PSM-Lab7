@@ -28,7 +28,8 @@ data class WeatherData(
     val feelsLike: Double,
     val humidity: Int,
     val pressure: Int,
-    val windSpeed: Double
+    val windSpeed: Double,
+    val iconCode: String = ""
 )
 
 enum class WeatherError(@StringRes val messageRes: Int) {
@@ -58,6 +59,17 @@ fun errorForHttpCode(code: Int): WeatherError? = when {
     else -> null
 }
 
+/** null, gdy serwer nie podał kodu ikony. */
+fun iconUrl(code: String, scale: String = "4x"): String? =
+    if (code.isBlank()) null
+    else "https://openweathermap.org/img/wn/$code@$scale.png"
+
+
+/** Rozmiar ikony w dp z szerokości ekranu: 25%, ale w granicach 64..128. */
+fun iconSizeDp(screenWidthDp: Int): Int = (screenWidthDp * 0.25).toInt().coerceIn(64, 128)
+
+/** Wariant obrazka dobrany do liczby pikseli, które ikona zajmie (@2x ma 100 px, @4x 200 px). */
+fun iconScaleFor(targetPx: Int): String = if (targetPx <= 150) "2x" else "4x"
 // ---------- odpowiedź serwera: tylko potrzebne pola ----------
 
 @Serializable
@@ -69,7 +81,10 @@ data class WeatherResponse(
 )
 
 @Serializable
-data class WeatherDescription(val description: String)
+data class WeatherDescription(
+    val description: String,
+    val icon: String = ""
+)
 
 @Serializable
 data class MainInfo(
@@ -89,7 +104,8 @@ fun WeatherResponse.toWeatherData() = WeatherData(
     feelsLike = main.feelsLike,
     humidity = main.humidity,
     pressure = main.pressure,
-    windSpeed = wind.speed
+    windSpeed = wind.speed,
+    iconCode = weather.firstOrNull()?.icon.orEmpty()
 )
 
 // ---------- Retrofit ----------
