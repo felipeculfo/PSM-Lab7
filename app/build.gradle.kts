@@ -92,4 +92,8 @@ dependencies {
     implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
+    implementation(libs.play.services.location)
+//    implementation("androidx.core:core-locationbutton:1.0.0-alpha01")
+    implementation(libs.androidx.locationbutton.compose)
+
 }

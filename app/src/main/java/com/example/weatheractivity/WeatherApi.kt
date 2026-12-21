@@ -118,6 +118,15 @@ interface WeatherService {
         @Query("units") units: String,
         @Query("lang") lang: String
     ): WeatherResponse
+
+    @GET("data/2.5/weather")
+    suspend fun getWeatherByCoords(
+        @Query("lat") lat: Double,
+        @Query("lon") lon: Double,
+        @Query("appid") apiKey: String,
+        @Query("units") units: String,
+        @Query("lang") lang: String
+    ): WeatherResponse
 }
 
 val weatherJson = Json { ignoreUnknownKeys = true }
@@ -166,6 +175,25 @@ suspend fun fetchWeather(city: String): WeatherData {
         throw WeatherException(WeatherError.NO_NETWORK)
     } catch (e: SerializationException) {
         Log.d("Weather", "SerializationException: ${e.message}")
+        throw WeatherException(WeatherError.UNEXPECTED)
+    }
+}
+
+suspend fun fetchCityForLocation(lat: Double, lon: Double): String {
+    val lang = if (Locale.getDefault().language == "pl") "pl" else "en"
+    try {
+        return WeatherClient.service.getWeatherByCoords(
+            lat = lat,
+            lon = lon,
+            apiKey = BuildConfig.OPENWEATHER_API_KEY,
+            units = "metric",
+            lang = lang
+        ).name
+    } catch (e: HttpException) {
+        throw WeatherException(errorForHttpCode(e.code()) ?: WeatherError.UNEXPECTED)
+    } catch (e: IOException) {
+        throw WeatherException(WeatherError.NO_NETWORK)
+    } catch (e: SerializationException) {
         throw WeatherException(WeatherError.UNEXPECTED)
     }
 }
