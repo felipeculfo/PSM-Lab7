@@ -17,6 +17,16 @@
     <string name="offline_search">Brak połączenia z internetem. Połącz się z siecią, aby sprawdzić pogodę.</string>
     <string name="offline_data">Brak połączenia z internetem. Pokazuję ostatnio pobrane dane.</string>
 
+    <string name="action_use_location">Użyj mojej lokalizacji</string>
+    <string name="action_continue">Dalej</string>
+    <string name="action_not_now">Nie teraz</string>
+    <string name="location_finding">Ustalam lokalizację…</string>
+    <string name="location_rationale_title">Po co nam Twoja lokalizacja</string>
+    <string name="location_rationale_text">Aplikacja używa przybliżonej lokalizacji wyłącznie do znalezienia najbliższego miasta i pokazania jego pogody. Współrzędne trafiają do serwisu pogodowego i nie są zapisywane. Zawsze możesz wpisać miasto ręcznie.</string>
+    <string name="location_denied">Brak zgody na lokalizację. Wpisz miasto ręcznie.</string>
+    <string name="location_denied_permanently">Lokalizacja jest wyłączona dla tej aplikacji. Włącz ją w Ustawieniach, aby z niej skorzystać.</string>
+    <string name="location_unavailable">Nie udało się ustalić lokalizacji. Wpisz miasto ręcznie.</string>
+
     <string name="error_city_not_found">Nie znaleziono takiego miasta. Proszę sprawdzić pisownię.</string>
     <string name="error_no_network">Brak połączenia z siecią. Sprawdź internet i spróbuj ponownie.</string>
     <string name="error_api_key">Klucz API został odrzucony. Sprawdź OPENWEATHER_API_KEY w local.properties.</string>

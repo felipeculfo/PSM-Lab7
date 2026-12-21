@@ -15,6 +15,16 @@
     <string name="offline_search">No internet connection. Connect to a network to check the weather.</string>
     <string name="offline_data">No internet connection. Showing the last downloaded data.</string>
 
+    <string name="action_use_location">Use my location</string>
+    <string name="action_continue">Continue</string>
+    <string name="action_not_now">Not now</string>
+    <string name="location_finding">Finding your location…</string>
+    <string name="location_rationale_title">Why we need your location</string>
+    <string name="location_rationale_text">The app uses your approximate location only to find the nearest city and show its weather. The coordinates are sent to the weather service and are not stored. You can always type a city manually.</string>
+    <string name="location_denied">Location not allowed. Type the city manually.</string>
+    <string name="location_denied_permanently">Location is turned off for this app. Turn it on in Settings to use it.</string>
+    <string name="location_unavailable">Could not determine your location. Type the city manually.</string>
+
     <string name="error_city_not_found">City not found. Please check the spelling.</string>
     <string name="error_no_network">No network connection. Check your internet and try again.</string>
     <string name="error_api_key">The API key was rejected. Check OPENWEATHER_API_KEY in local.properties.</string>

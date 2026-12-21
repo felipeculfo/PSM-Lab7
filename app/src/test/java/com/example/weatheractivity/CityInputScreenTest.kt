@@ -18,6 +18,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import android.app.Application
+import android.provider.Settings
+import org.robolectric.Shadows.shadowOf
+import org.junit.Assert.assertNotNull
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -119,5 +123,54 @@ class CityInputScreenTest {
         }
         composeRule.onNodeWithText(checkLabel).assertIsNotEnabled()
         assertNull(received)
+    }
+    @Test
+    fun startup_showsNoPermissionDialog() {
+        composeRule.setContent {
+            CityInputScreen(error = null, onClearError = {}, onCheck = {})
+        }
+        composeRule.onNodeWithText(context.getString(R.string.location_rationale_title)).assertDoesNotExist()
+    }
+
+    @Test
+    fun deniedOnce_clickExplainsBeforeAskingAgain() {
+        composeRule.setContent {
+            CityInputScreen(
+                error = null, onClearError = {}, onCheck = {},
+                permissionStateProvider = { LocationPermissionState.DENIED_ONCE }
+            )
+        }
+        composeRule.onNodeWithText(context.getString(R.string.action_use_location)).performClick()
+        composeRule.onNodeWithText(context.getString(R.string.location_rationale_title)).assertExists()
+    }
+
+    @Test
+    fun deniedPermanently_clickOpensSettings_withoutRationaleDialog() {
+        composeRule.setContent {
+            CityInputScreen(
+                error = null, onClearError = {}, onCheck = {},
+                permissionStateProvider = { LocationPermissionState.DENIED_PERMANENTLY }
+            )
+        }
+        composeRule.onNodeWithText(context.getString(R.string.action_use_location)).performClick()
+
+        val started = shadowOf(context as Application).nextStartedActivity
+        assertNotNull("powinno otworzyć ustawienia", started)
+        assertEquals(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, started.action)
+        composeRule.onNodeWithText(context.getString(R.string.location_rationale_title)).assertDoesNotExist()
+    }
+
+    @Test
+    fun manualCity_stillWorksAfterDenial() {
+        var received: String? = null
+        composeRule.setContent {
+            CityInputScreen(
+                error = null, onClearError = {}, onCheck = { received = it },
+                permissionStateProvider = { LocationPermissionState.DENIED_PERMANENTLY }
+            )
+        }
+        composeRule.onNode(hasSetTextAction()).performTextInput("Tarnów")
+        composeRule.onNodeWithText(checkLabel).performClick()
+        assertEquals("Tarnów", received)
     }
 }
