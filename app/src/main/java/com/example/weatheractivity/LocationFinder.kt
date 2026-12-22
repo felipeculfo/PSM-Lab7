@@ -19,21 +19,23 @@ private const val TAG = "WeatherDemo"
 
 /** Wołane wyłącznie po sprawdzeniu zgody, stąd wyciszenie ostrzeżenia lintu. */
 @SuppressLint("MissingPermission")
-private suspend fun coordinatesFromFused(context: Context): Pair<Double, Double>? =
-    suspendCancellableCoroutine { cont ->
-        val tokenSource = CancellationTokenSource()
-        cont.invokeOnCancellation { tokenSource.cancel() }
-        try {
-            LocationServices.getFusedLocationProviderClient(context.applicationContext)
-                .getCurrentLocation(Priority.PRIORITY_BALANCED_POWER_ACCURACY, tokenSource.token)
-                .addOnSuccessListener { location ->
-                    cont.resume(location?.let { it.latitude to it.longitude })
-                }
-                .addOnFailureListener { cont.resume(null) }
-        } catch (e: SecurityException) {
-            cont.resume(null)
-        }
+private suspend fun coordinatesFromFused(
+    context: Context,
+    priority: Int
+): Pair<Double, Double>? = suspendCancellableCoroutine { cont ->
+    val tokenSource = CancellationTokenSource()
+    cont.invokeOnCancellation { tokenSource.cancel() }
+    try {
+        LocationServices.getFusedLocationProviderClient(context.applicationContext)
+            .getCurrentLocation(priority, tokenSource.token)
+            .addOnSuccessListener { location ->
+                cont.resume(location?.let { it.latitude to it.longitude })
+            }
+            .addOnFailureListener { cont.resume(null) }
+    } catch (_: SecurityException) {
+        cont.resume(null)
     }
+}
 
 /** Zapas dla urządzeń bez usług Google Play (np. część emulatorów). */
 @SuppressLint("MissingPermission")
@@ -59,8 +61,14 @@ private suspend fun coordinatesFromLocationManager(context: Context): Pair<Doubl
 
 /** Nazwa najbliższej miejscowości albo null, gdy się nie udało. Współrzędnych nie logujemy. */
 suspend fun findCityNearby(context: Context): String? {
+    val approximateOnly = isApproximateLocationOnly(context)
+    val priority = if (approximateOnly) {
+        Priority.PRIORITY_BALANCED_POWER_ACCURACY
+    } else {
+        Priority.PRIORITY_HIGH_ACCURACY
+    }
     val coordinates = withTimeoutOrNull(10_000.milliseconds) {
-        coordinatesFromFused(context) ?: coordinatesFromLocationManager(context)
+        coordinatesFromFused(context, priority) ?: coordinatesFromLocationManager(context)
     }
     if (coordinates == null) {
         Log.d(TAG, "LOCATION unavailable (brak współrzędnych albo przekroczony czas)")
@@ -73,4 +81,53 @@ suspend fun findCityNearby(context: Context): String? {
         Log.d(TAG, "LOCATION lookup failed error=${e.error}")
         null
     }
+}
+
+sealed interface LocationLookupResult {
+    data class Success(
+        val lat: Double,
+        val lon: Double,
+        val isApproximate: Boolean
+    ) : LocationLookupResult
+
+    data object LocationDisabled : LocationLookupResult
+    data object Unavailable : LocationLookupResult
+}
+
+fun isLocationServicesEnabled(context: Context): Boolean {
+    val manager = context.getSystemService(LocationManager::class.java) ?: return false
+    return LocationManagerCompat.isLocationEnabled(manager)
+}
+suspend fun findCurrentLocation(context: Context): LocationLookupResult {
+    if (!hasAnyLocationPermission(context)) {
+        Log.d(TAG, "LOCATION missing permission")
+        return LocationLookupResult.Unavailable
+    }
+    if (!isLocationServicesEnabled(context)) {
+        Log.d(TAG, "LOCATION services disabled")
+        return LocationLookupResult.LocationDisabled
+    }
+
+    val approximateOnly = isApproximateLocationOnly(context)
+    val priority = if (approximateOnly) {
+        Priority.PRIORITY_BALANCED_POWER_ACCURACY
+    } else {
+        Priority.PRIORITY_HIGH_ACCURACY
+    }
+
+    val coordinates = withTimeoutOrNull(10_000.milliseconds) {
+        coordinatesFromFused(context, priority) ?: coordinatesFromLocationManager(context)
+    }
+    if (coordinates == null) {
+        Log.d(TAG, "LOCATION unavailable (brak współrzędnych albo przekroczony czas)")
+        return LocationLookupResult.Unavailable
+    }
+
+    val (lat, lon) = coordinates
+    Log.d(TAG, "LOCATION coords lat=$lat lon=$lon approximate=$approximateOnly")
+    return LocationLookupResult.Success(
+        lat = lat,
+        lon = lon,
+        isApproximate = approximateOnly
+    )
 }

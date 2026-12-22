@@ -13,8 +13,10 @@ import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 
-const val LOCATION_PERMISSION = Manifest.permission.ACCESS_COARSE_LOCATION
-
+val LOCATION_PERMISSIONS = arrayOf(
+    Manifest.permission.ACCESS_FINE_LOCATION,
+    Manifest.permission.ACCESS_COARSE_LOCATION
+)
 private const val PREFS_NAME = "weather_prefs"
 private const val KEY_LOCATION_ASKED = "location_asked"
 
@@ -24,6 +26,20 @@ enum class LocationPermissionState {
     DENIED_ONCE,          // odmowa, można zapytać drugi raz (po wyjaśnieniu)
     DENIED_PERMANENTLY    // odmowa trwała: tylko ustawienia
 }
+
+fun hasFineLocationPermission(context: Context): Boolean =
+    ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) ==
+            PackageManager.PERMISSION_GRANTED
+
+fun hasCoarseLocationPermission(context: Context): Boolean =
+    ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) ==
+            PackageManager.PERMISSION_GRANTED
+
+fun hasAnyLocationPermission(context: Context): Boolean =
+    hasFineLocationPermission(context) || hasCoarseLocationPermission(context)
+
+fun isApproximateLocationOnly(context: Context): Boolean =
+    hasCoarseLocationPermission(context) && !hasFineLocationPermission(context)
 
 /** Czysta logika: łatwa do przetestowania bez Androida. */
 fun classifyLocationPermission(
@@ -39,11 +55,11 @@ fun classifyLocationPermission(
 
 /** Wołane przed KAŻDYM użyciem funkcji, a nie raz przy starcie. */
 fun currentLocationPermissionState(context: Context): LocationPermissionState {
-    val granted = ContextCompat.checkSelfPermission(context, LOCATION_PERMISSION) ==
-            PackageManager.PERMISSION_GRANTED
+    val granted = hasAnyLocationPermission(context)
     val activity = context.findActivity()
-    val rationale = activity != null &&
-            ActivityCompat.shouldShowRequestPermissionRationale(activity, LOCATION_PERMISSION)
+    val rationale = activity != null && LOCATION_PERMISSIONS.any { permission ->
+        ActivityCompat.shouldShowRequestPermissionRationale(activity, permission)
+    }
     val asked = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         .getBoolean(KEY_LOCATION_ASKED, false)
 
@@ -53,19 +69,23 @@ fun currentLocationPermissionState(context: Context): LocationPermissionState {
 }
 
 /** Zapamiętujemy, że okno systemowe już było pokazane. Bez tego nie odróżnimy "trwale" od "nie pytano". */
-fun markLocationRequested(context: Context) {
-    context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        .edit()
-        .putBoolean(KEY_LOCATION_ASKED, true)
-        .apply()
-}
+fun markLocationRequested(context: Context) = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    .edit {
+        putBoolean(KEY_LOCATION_ASKED, true)
+    }
 
 /** Wynik okna systemowego. Po zgodzie zapominamy "pytano": gdy zgoda wygaśnie (np. "Only this time"), system zapyta ponownie. */
 fun onLocationPermissionResult(context: Context, granted: Boolean) {
     context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        .edit()
-        .putBoolean(KEY_LOCATION_ASKED, !granted)
-        .apply()
+        .edit {
+            putBoolean(KEY_LOCATION_ASKED, !granted)
+        }
+}
+
+fun onLocationPermissionsResult(context: Context, results: Map<String, Boolean>) {
+    val anyGranted = results.values.any { it }
+    Log.d("WeatherDemo", "LOCATION permissions result=$results anyGranted=$anyGranted")
+    onLocationPermissionResult(context, anyGranted)
 }
 
 fun openAppSettings(context: Context) {
