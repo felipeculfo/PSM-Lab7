@@ -25,6 +25,16 @@
     <string name="location_denied_permanently">Location is turned off for this app. Turn it on in Settings to use it.</string>
     <string name="location_unavailable">Could not determine your location. Type the city manually.</string>
 
+    <!-- Notifications -->
+    <string name="notification_channel_weather_name">Weather changes</string>
+    <string name="notification_channel_weather_desc">Alerts when the weather changes.</string>
+    <string name="notification_test_action">Send test notification</string>
+    <string name="notification_test_title">Weather test</string>
+    <string name="notification_test_body">Test weather alert for %1$s.</string>
+    <string name="notification_permission_needed">Allow notifications to receive weather alerts.</string>
+    <string name="notification_disabled">Notifications are disabled in system settings.</string>
+    <string name="notification_channel_disabled">The weather notification channel is disabled in settings.</string>
+
     <string name="error_city_not_found">City not found. Please check the spelling.</string>
     <string name="error_no_network">No network connection. Check your internet and try again.</string>
     <string name="error_api_key">The API key was rejected. Check OPENWEATHER_API_KEY in local.properties.</string>
