@@ -37,6 +37,14 @@
     <string name="notification_disabled">Powiadomienia są wyłączone w ustawieniach systemowych.</string>
     <string name="notification_channel_disabled">Kanał powiadomień pogodowych jest wyłączony w ustawieniach.</string>
 
+    <string name="alerts_switch_label">Powiadomienia o zmianie pogody</string>
+    <string name="alerts_monitoring_city">Obserwuję: %1$s (sprawdzam co ok. 15 min)</string>
+    <string name="action_open_settings">Ustawienia</string>
+    <string name="notification_change_title">Zmiana pogody: %1$s</string>
+    <string name="notification_change_body">Teraz %1$s°C, %2$s.</string>
+    <string name="notification_reason_temp">Temperatura %1$s°C od ostatniego alertu.</string>
+    <string name="notification_reason_condition">Zmieniły się warunki pogodowe.</string>
+
     <string name="error_city_not_found">Nie znaleziono takiego miasta. Proszę sprawdzić pisownię.</string>
     <string name="error_no_network">Brak połączenia z siecią. Sprawdź internet i spróbuj ponownie.</string>
     <string name="error_api_key">Klucz API został odrzucony. Sprawdź OPENWEATHER_API_KEY w local.properties.</string>

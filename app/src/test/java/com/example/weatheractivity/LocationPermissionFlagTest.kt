@@ -42,7 +42,7 @@ class LocationPermissionFlagTest {
 
     @Test
     fun grantedPermission_isGranted() {
-        shadowOf(app).grantPermissions(LOCATION_PERMISSION)
+        shadowOf(app).grantPermissions(android.Manifest.permission.ACCESS_COARSE_LOCATION)
         assertEquals(LocationPermissionState.GRANTED, currentLocationPermissionState(app))
     }
 

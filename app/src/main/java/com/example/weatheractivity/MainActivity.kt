@@ -60,6 +60,7 @@ class MainActivity : ComponentActivity() {
         )
         // Odświeża nazwę/opis kanału po zmianie języka systemu (PL/EN)
         WeatherNotifications.ensureChannel(this)
+        WeatherWorkScheduler.sync(applicationContext)
 
         setContent {
             MaterialTheme {
@@ -79,7 +80,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private const val DEMO_DELAY_MS = 4L
+private const val DEMO_DELAY_MS = 0L
 
 // 5 minut. Do demonstracji w logach ustaw np. 20_000L, potem przywróć.
 private const val REFRESH_INTERVAL_MS = 5 * 60_000L
@@ -97,9 +98,8 @@ fun AppNavigation(modifier: Modifier = Modifier) {
         initialValue = networkMonitor.isOnlineNow()
     )
 
-    val currentCityForTest = (backStack.lastOrNull() as? WeatherKey)?.city
-        ?: CityStorage.load(appContext)
-        ?: "Warsaw"
+    val currentCityForTest = ((backStack.lastOrNull() as? WeatherKey)?.city
+        ?: CityStorage.load(appContext)).ifBlank { "Warsaw" }
 
     fun dispatchTestNotification() {
         when (val result = WeatherNotifications.showTestNotification(appContext, currentCityForTest)) {
@@ -174,6 +174,7 @@ fun AppNavigation(modifier: Modifier = Modifier) {
                         modifier = Modifier.weight(1f, fill = false),
                         isOnline = isOnline
                     )
+                    WeatherAlertsSwitch(modifier = Modifier.padding(horizontal = 16.dp))
                     Button(
                         onClick = ::onTriggerTestNotification,
                         modifier = Modifier.padding(horizontal = 16.dp)
