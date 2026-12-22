@@ -35,6 +35,14 @@
     <string name="notification_disabled">Notifications are disabled in system settings.</string>
     <string name="notification_channel_disabled">The weather notification channel is disabled in settings.</string>
 
+    <string name="alerts_switch_label">Weather change alerts</string>
+    <string name="alerts_monitoring_city">Watching: %1$s (checked about every 15 min)</string>
+    <string name="action_open_settings">Settings</string>
+    <string name="notification_change_title">Weather change: %1$s</string>
+    <string name="notification_change_body">Now %1$s°C, %2$s.</string>
+    <string name="notification_reason_temp">Temperature %1$s°C since the last alert.</string>
+    <string name="notification_reason_condition">Conditions have changed.</string>
+
     <string name="error_city_not_found">City not found. Please check the spelling.</string>
     <string name="error_no_network">No network connection. Check your internet and try again.</string>
     <string name="error_api_key">The API key was rejected. Check OPENWEATHER_API_KEY in local.properties.</string>
