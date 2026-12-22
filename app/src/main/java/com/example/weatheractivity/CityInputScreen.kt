@@ -64,17 +64,18 @@ fun CityInputScreen(
     }
 
     val permissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        onLocationPermissionResult(context, granted)
-        Log.d("WeatherDemo", "LOCATION permission result granted=$granted")
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { results ->
+        onLocationPermissionsResult(context, results)
+        val granted = results.values.any { it }
+        Log.d("WeatherDemo", "LOCATION permissions result=$results granted=$granted")
         if (granted) useLocation() else locationMessage = R.string.location_denied
     }
 
     fun requestPermission() {
         markLocationRequested(context)
         Log.d("WeatherDemo", "LOCATION launching system dialog")
-        permissionLauncher.launch(LOCATION_PERMISSION)
+        permissionLauncher.launch(LOCATION_PERMISSIONS)
     }
 
     fun onLocationClick() {

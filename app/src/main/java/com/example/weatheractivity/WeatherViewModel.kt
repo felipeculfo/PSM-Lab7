@@ -12,13 +12,46 @@ import kotlinx.coroutines.launch
 
 private const val TAG = "WeatherDemo"
 
+sealed interface WeatherQuery {
+    data class ByCity(val city: String) : WeatherQuery
+    data class ByCoords(
+        val lat: Double,
+        val lon: Double,
+        val isApproximate: Boolean = false
+    ) : WeatherQuery
+}
+
 class WeatherViewModel(
-    private val city: String,
-    private val fetch: suspend (String) -> WeatherData = ::fetchWeather,
+    private val query: WeatherQuery,
+    private val fetchQuery: suspend (WeatherQuery) -> WeatherData = { q ->
+        when (q) {
+            is WeatherQuery.ByCity -> fetchWeather(q.city)
+            is WeatherQuery.ByCoords -> fetchWeatherByCoords(q.lat, q.lon)
+        }
+    },
     private val onSuccess: (String) -> Unit = {},
     private val artificialDelayMs: Long = 0L,
     private val autoRefreshIntervalMs: Long = 5 * 60_000L
 ) : ViewModel() {
+
+    constructor(
+        city: String,
+        fetch: suspend (String) -> WeatherData = ::fetchWeather,
+        onSuccess: (String) -> Unit = {},
+        artificialDelayMs: Long = 0L,
+        autoRefreshIntervalMs: Long = 5 * 60_000L
+    ) : this(
+        query = WeatherQuery.ByCity(city),
+        fetchQuery = { q ->
+            when (q) {
+                is WeatherQuery.ByCity -> fetch(q.city)
+                is WeatherQuery.ByCoords -> fetchWeatherByCoords(q.lat, q.lon)
+            }
+        },
+        onSuccess = onSuccess,
+        artificialDelayMs = artificialDelayMs,
+        autoRefreshIntervalMs = autoRefreshIntervalMs
+    )
 
     private val _state = MutableStateFlow<WeatherUiState>(WeatherUiState.Loading)
     val state: StateFlow<WeatherUiState> = _state.asStateFlow()
@@ -34,7 +67,7 @@ class WeatherViewModel(
     private var refreshMissed = false        // odliczanie wypadło, gdy nie było sieci
 
     init {
-        Log.d(TAG, "ViewModel CREATED id=${System.identityHashCode(this)} city=$city")
+        Log.d(TAG, "ViewModel CREATED id=${System.identityHashCode(this)} query=$query")
         load()
     }
 
@@ -42,9 +75,9 @@ class WeatherViewModel(
         viewModelScope.launch {
             try {
                 if (artificialDelayMs > 0) delay(artificialDelayMs)
-                val data = fetch(city)
+                val data = fetchQuery(query)
                 _state.value = WeatherUiState.Ready(data)
-                onSuccess(city)
+                onSuccess(data.city)
                 startTicker()
             } catch (e: WeatherException) {
                 _state.value = WeatherUiState.Failed(e.error)
@@ -70,9 +103,9 @@ class WeatherViewModel(
 
         viewModelScope.launch {
             try {
-                val data = fetch(city)
+                val data = fetchQuery(query)
                 _state.value = WeatherUiState.Ready(data)
-                onSuccess(city)
+                onSuccess(data.city)
                 Log.d(TAG, "REFRESH ok source=$source")
             } catch (e: WeatherException) {
                 val latest = _state.value as? WeatherUiState.Ready
@@ -143,6 +176,6 @@ class WeatherViewModel(
     private fun nowMs(): Long = System.nanoTime() / 1_000_000
 
     override fun onCleared() {
-        Log.d(TAG, "ViewModel CLEARED id=${System.identityHashCode(this)} city=$city")
+        Log.d(TAG, "ViewModel CLEARED id=${System.identityHashCode(this)} query=$query")
     }
 }

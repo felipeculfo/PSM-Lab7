@@ -197,3 +197,31 @@ suspend fun fetchCityForLocation(lat: Double, lon: Double): String {
         throw WeatherException(WeatherError.UNEXPECTED)
     }
 }
+suspend fun fetchWeatherByCoords(lat: Double, lon: Double): WeatherData {
+    val n = requestCounter.incrementAndGet()
+    val now = System.currentTimeMillis()
+    val prev = lastRequestAtMs.getAndSet(now)
+    val gap = if (prev == 0L) "first request" else "+${(now - prev) / 1000}s since previous"
+    Log.d("WeatherDemo", "HTTP REQUEST #$n lat=$lat lon=$lon ($gap)")
+
+    val lang = if (Locale.getDefault().language == "pl") "pl" else "en"
+    try {
+        val response = WeatherClient.service.getWeatherByCoords(
+            lat = lat,
+            lon = lon,
+            apiKey = BuildConfig.OPENWEATHER_API_KEY,
+            units = "metric",
+            lang = lang
+        )
+        return response.toWeatherData()
+    } catch (e: HttpException) {
+        Log.d("Weather", "HTTP ${e.code()}")
+        throw WeatherException(errorForHttpCode(e.code()) ?: WeatherError.UNEXPECTED)
+    } catch (e: IOException) {
+        Log.d("Weather", "IOException: ${e.javaClass.simpleName}")
+        throw WeatherException(WeatherError.NO_NETWORK)
+    } catch (e: SerializationException) {
+        Log.d("Weather", "SerializationException: ${e.message}")
+        throw WeatherException(WeatherError.UNEXPECTED)
+    }
+}
