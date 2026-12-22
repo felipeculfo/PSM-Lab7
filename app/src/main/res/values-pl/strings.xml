@@ -27,6 +27,16 @@
     <string name="location_denied_permanently">Lokalizacja jest wyłączona dla tej aplikacji. Włącz ją w Ustawieniach, aby z niej skorzystać.</string>
     <string name="location_unavailable">Nie udało się ustalić lokalizacji. Wpisz miasto ręcznie.</string>
 
+    <!-- Powiadomienia -->
+    <string name="notification_channel_weather_name">Zmiany pogody</string>
+    <string name="notification_channel_weather_desc">Powiadomienia o zmianie pogody.</string>
+    <string name="notification_test_action">Wyślij próbne powiadomienie</string>
+    <string name="notification_test_title">Test pogody</string>
+    <string name="notification_test_body">Próbne powiadomienie pogodowe dla: %1$s.</string>
+    <string name="notification_permission_needed">Zezwól na powiadomienia, aby otrzymywać alerty pogodowe.</string>
+    <string name="notification_disabled">Powiadomienia są wyłączone w ustawieniach systemowych.</string>
+    <string name="notification_channel_disabled">Kanał powiadomień pogodowych jest wyłączony w ustawieniach.</string>
+
     <string name="error_city_not_found">Nie znaleziono takiego miasta. Proszę sprawdzić pisownię.</string>
     <string name="error_no_network">Brak połączenia z siecią. Sprawdź internet i spróbuj ponownie.</string>
     <string name="error_api_key">Klucz API został odrzucony. Sprawdź OPENWEATHER_API_KEY w local.properties.</string>
